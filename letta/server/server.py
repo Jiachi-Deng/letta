@@ -200,7 +200,7 @@ class SyncServer(object):
 
             # TODO: Replace this with the Anthropic client we have in house
             # Reuse the shared httpx client to prevent duplicate SSL contexts and connection pools
-            self.anthropic_async_client = AsyncAnthropic(http_client=self.httpx_client)
+            self.anthropic_async_client = AsyncAnthropic(http_client=self.httpx_client, base_url=model_settings.anthropic_base_url)
         else:
             self.httpx_client = None
             self.anthropic_async_client = None
@@ -346,6 +346,7 @@ class SyncServer(object):
                 MiniMaxProvider(
                     name="minimax",
                     api_key_enc=Secret.from_plaintext(model_settings.minimax_api_key),
+                    base_url=model_settings.minimax_base_url or "https://api.minimax.io/anthropic",
                 )
             )
         if model_settings.baseten_api_key:

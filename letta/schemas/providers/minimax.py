@@ -8,6 +8,7 @@ from letta.log import get_logger
 from letta.schemas.enums import ProviderCategory, ProviderType
 from letta.schemas.llm_config import LLMConfig
 from letta.schemas.providers.base import Provider
+from letta.settings import model_settings
 
 logger = get_logger(__name__)
 
@@ -60,7 +61,10 @@ class MiniMaxProvider(Provider):
     provider_type: Literal[ProviderType.minimax] = Field(ProviderType.minimax, description="The type of the provider.")
     provider_category: ProviderCategory = Field(ProviderCategory.base, description="The category of the provider (base or byok)")
     api_key: str | None = Field(None, description="API key for the MiniMax API.", deprecated=True)
-    base_url: str = Field("https://api.minimax.io/anthropic", description="Base URL for the MiniMax Anthropic-compatible API.")
+    base_url: str = Field(
+        default=model_settings.minimax_base_url or "https://api.minimax.io/anthropic",
+        description="Base URL for the MiniMax Anthropic-compatible API.",
+    )
 
     async def check_api_key(self):
         """Check if the API key is valid by making a test request to the MiniMax API."""

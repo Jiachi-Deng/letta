@@ -169,6 +169,7 @@ class ModelSettings(BaseSettings):
 
     # minimax
     minimax_api_key: Optional[str] = None
+    minimax_base_url: Optional[str] = None
 
     # Bedrock
     aws_access_key_id: Optional[str] = None
@@ -178,6 +179,7 @@ class ModelSettings(BaseSettings):
 
     # anthropic
     anthropic_api_key: Optional[str] = None
+    anthropic_base_url: Optional[str] = None
     anthropic_max_retries: int = 3
     anthropic_sonnet_1m: bool = Field(
         default=False,
@@ -475,7 +477,7 @@ class Settings(BaseSettings):
         elif self.pg_db and self.pg_user and self.pg_password and self.pg_host and self.pg_port:
             return f"postgresql+pg8000://{self.pg_user}:{self.pg_password}@{self.pg_host}:{self.pg_port}/{self.pg_db}"
         else:
-            return "postgresql+pg8000://letta:letta@localhost:5432/letta"
+            return None
 
     # add this property to avoid being returned the default
     # reference: https://github.com/letta-ai/letta/issues/1362

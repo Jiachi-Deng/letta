@@ -125,7 +125,7 @@ class AnthropicProvider(Provider):
     provider_type: Literal[ProviderType.anthropic] = Field(ProviderType.anthropic, description="The type of the provider.")
     provider_category: ProviderCategory = Field(ProviderCategory.base, description="The category of the provider (base or byok)")
     api_key: str | None = Field(None, description="API key for the Anthropic API.", deprecated=True)
-    base_url: str = "https://api.anthropic.com/v1"
+    base_url: str = model_settings.anthropic_base_url or "https://api.anthropic.com/v1"
 
     async def check_api_key(self):
         api_key = await self.api_key_enc.get_plaintext_async() if self.api_key_enc else None
@@ -134,7 +134,7 @@ class AnthropicProvider(Provider):
 
         try:
             # Use async Anthropic client
-            anthropic_client = anthropic.AsyncAnthropic(api_key=api_key)
+            anthropic_client = anthropic.AsyncAnthropic(api_key=api_key, base_url=self.base_url)
             # just use a cheap model to count some tokens - as of 5/7/2025 this is faster than fetching the list of models
             await anthropic_client.messages.count_tokens(model=MODEL_LIST[-1]["name"], messages=[{"role": "user", "content": "a"}])
         except anthropic.AuthenticationError as e:
@@ -173,11 +173,12 @@ class AnthropicProvider(Provider):
                         "anthropic-version": "2023-06-01",
                         "anthropic-beta": "oauth-2025-04-20",
                     },
+                    base_url=self.base_url,
                 )
             else:
-                anthropic_client = anthropic.AsyncAnthropic(api_key=api_key)
+                anthropic_client = anthropic.AsyncAnthropic(api_key=api_key, base_url=self.base_url)
         elif model_settings.anthropic_api_key:
-            anthropic_client = anthropic.AsyncAnthropic()
+            anthropic_client = anthropic.AsyncAnthropic(base_url=self.base_url)
         else:
             raise ValueError("No API key provided")
 

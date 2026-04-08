@@ -379,40 +379,36 @@ class StreamingService:
             # handle background streaming if requested
             if request.background and settings.track_agent_run:
                 if isinstance(redis_client, NoopAsyncRedisClient):
-                    raise LettaServiceUnavailableError(
-                        f"Background streaming requires Redis to be running. "
-                        f"Please ensure Redis is properly configured. "
-                        f"LETTA_REDIS_HOST: {settings.redis_host}, LETTA_REDIS_PORT: {settings.redis_port}",
-                        service_name="redis",
+                    logger.warning("Background streaming requested but Redis is not available. Falling back to foreground streaming.")
+                    request.background = False
+                else:
+                    # Wrap the agent loop stream with cancellation awareness for background task
+                    background_stream = raw_stream
+                    if settings.enable_cancellation_aware_streaming and run:
+                        background_stream = cancellation_aware_stream_wrapper(
+                            stream_generator=raw_stream,
+                            run_manager=self.runs_manager,
+                            run_id=run.id,
+                            actor=actor,
+                            cancellation_event=get_cancellation_event_for_run(run.id),
+                        )
+
+                    safe_create_task(
+                        create_background_stream_processor(
+                            stream_generator=background_stream,
+                            redis_client=redis_client,
+                            run_id=run.id,
+                            run_manager=self.server.run_manager,
+                            actor=actor,
+                            conversation_id=lock_key,  # Use lock_key for lock release
+                        ),
+                        label=f"background_stream_processor_{run.id}",
                     )
 
-                # Wrap the agent loop stream with cancellation awareness for background task
-                background_stream = raw_stream
-                if settings.enable_cancellation_aware_streaming and run:
-                    background_stream = cancellation_aware_stream_wrapper(
-                        stream_generator=raw_stream,
-                        run_manager=self.runs_manager,
-                        run_id=run.id,
-                        actor=actor,
-                        cancellation_event=get_cancellation_event_for_run(run.id),
-                    )
-
-                safe_create_task(
-                    create_background_stream_processor(
-                        stream_generator=background_stream,
+                    raw_stream = redis_sse_stream_generator(
                         redis_client=redis_client,
                         run_id=run.id,
-                        run_manager=self.server.run_manager,
-                        actor=actor,
-                        conversation_id=lock_key,  # Use lock_key for lock release
-                    ),
-                    label=f"background_stream_processor_{run.id}",
-                )
-
-                raw_stream = redis_sse_stream_generator(
-                    redis_client=redis_client,
-                    run_id=run.id,
-                )
+                    )
 
             # wrap client stream with cancellation awareness if enabled and tracking runs
             stream = raw_stream

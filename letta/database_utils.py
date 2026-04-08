@@ -96,48 +96,46 @@ def build_database_uri(
 
 def convert_to_async_uri(uri: str) -> str:
     """
-    Convert a database URI to use the asyncpg driver for async operations.
-
-    Args:
-        uri: Original database URI
-
-    Returns:
-        URI with asyncpg driver and ssl parameter adjustments
+    Convert a database URI to use the appropriate async driver.
     """
     components = parse_database_uri(uri)
 
-    # Convert to asyncpg driver
-    components["driver"] = "asyncpg"
+    if components["scheme"] == "sqlite":
+        components["driver"] = "aiosqlite"
+    else:
+        # Default to asyncpg for postgresql
+        components["driver"] = "asyncpg"
 
     # Build the new URI
     new_uri = build_database_uri(**components)
 
     # Replace sslmode= with ssl= for asyncpg compatibility
-    new_uri = new_uri.replace("sslmode=", "ssl=")
+    if components["scheme"] == "postgresql":
+        new_uri = new_uri.replace("sslmode=", "ssl=")
 
     return new_uri
 
 
 def convert_to_sync_uri(uri: str) -> str:
     """
-    Convert a database URI to use the pg8000 driver for sync operations (alembic).
-
-    Args:
-        uri: Original database URI
-
-    Returns:
-        URI with pg8000 driver and sslmode parameter adjustments
+    Convert a database URI to use the appropriate sync driver.
     """
     components = parse_database_uri(uri)
 
-    # Convert to pg8000 driver
-    components["driver"] = "pg8000"
+    if components["scheme"] == "sqlite":
+        # SQLite doesn't need an explicit sync driver in the URI usually,
+        # but SQLAlchemy likes 'sqlite'
+        components["driver"] = None
+    else:
+        # Convert to pg8000 driver for postgresql
+        components["driver"] = "pg8000"
 
     # Build the new URI
     new_uri = build_database_uri(**components)
 
     # Replace ssl= with sslmode= for pg8000 compatibility
-    new_uri = new_uri.replace("ssl=", "sslmode=")
+    if components["scheme"] == "postgresql":
+        new_uri = new_uri.replace("ssl=", "sslmode=")
 
     return new_uri
 
@@ -148,7 +146,7 @@ def get_database_uri_for_context(uri: str, context: str = "async") -> str:
 
     Args:
         uri: Original database URI
-        context: Context type ("async" for asyncpg, "sync" for pg8000, "alembic" for pg8000)
+        context: Context type ("async" for asyncpg/aiosqlite, "sync" for pg8000/sqlite, "alembic" for pg8000/sqlite)
 
     Returns:
         URI formatted for the specified context

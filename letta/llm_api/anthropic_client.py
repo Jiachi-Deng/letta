@@ -443,9 +443,10 @@ class AnthropicClient(LLMClientBase):
                             "anthropic-version": "2023-06-01",
                             "anthropic-beta": "oauth-2025-04-20",
                         },
+                        base_url=model_settings.anthropic_base_url,
                     )
-                return anthropic.AsyncAnthropic(api_key=api_key, max_retries=model_settings.anthropic_max_retries)
-            return anthropic.AsyncAnthropic(max_retries=model_settings.anthropic_max_retries)
+                return anthropic.AsyncAnthropic(api_key=api_key, base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
+            return anthropic.AsyncAnthropic(base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
 
         if api_key:
             if is_oauth_provider:
@@ -456,9 +457,10 @@ class AnthropicClient(LLMClientBase):
                         "anthropic-version": "2023-06-01",
                         "anthropic-beta": "oauth-2025-04-20",
                     },
+                    base_url=model_settings.anthropic_base_url,
                 )
-            return anthropic.Anthropic(api_key=api_key, max_retries=model_settings.anthropic_max_retries)
-        return anthropic.Anthropic(max_retries=model_settings.anthropic_max_retries)
+            return anthropic.Anthropic(api_key=api_key, base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
+        return anthropic.Anthropic(base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
 
     @trace_method
     async def _get_anthropic_client_async(
@@ -479,9 +481,10 @@ class AnthropicClient(LLMClientBase):
                             "anthropic-version": "2023-06-01",
                             "anthropic-beta": "oauth-2025-04-20",
                         },
+                        base_url=model_settings.anthropic_base_url,
                     )
-                return anthropic.AsyncAnthropic(api_key=api_key, max_retries=model_settings.anthropic_max_retries)
-            return anthropic.AsyncAnthropic(max_retries=model_settings.anthropic_max_retries)
+                return anthropic.AsyncAnthropic(api_key=api_key, base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
+            return anthropic.AsyncAnthropic(base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
 
         if api_key:
             if is_oauth_provider:
@@ -492,9 +495,10 @@ class AnthropicClient(LLMClientBase):
                         "anthropic-version": "2023-06-01",
                         "anthropic-beta": "oauth-2025-04-20",
                     },
+                    base_url=model_settings.anthropic_base_url,
                 )
-            return anthropic.Anthropic(api_key=api_key, max_retries=model_settings.anthropic_max_retries)
-        return anthropic.Anthropic(max_retries=model_settings.anthropic_max_retries)
+            return anthropic.Anthropic(api_key=api_key, base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
+        return anthropic.Anthropic(base_url=model_settings.anthropic_base_url, max_retries=model_settings.anthropic_max_retries)
 
     @trace_method
     def build_request_data(
@@ -796,7 +800,7 @@ class AnthropicClient(LLMClientBase):
     ) -> int:
         logging.getLogger("httpx").setLevel(logging.WARNING)
         # Use the default client; token counting is lightweight and does not require BYOK overrides
-        client = anthropic.AsyncAnthropic()
+        client = anthropic.AsyncAnthropic(base_url=model_settings.anthropic_base_url)
         if messages and len(messages) == 0:
             messages = None
         if tools and len(tools) > 0:
