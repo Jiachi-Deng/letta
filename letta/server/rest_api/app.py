@@ -194,14 +194,17 @@ async def lifespan(app_: FastAPI):
     except Exception as e:
         logger.warning(f"[Worker {worker_id}] Failed to start watchdog: {e}")
 
-    # Pre-download NLTK data to avoid blocking during requests (fallback if Docker build failed)
+    # Prefer bundled/local punkt data and only fall back to download if it is truly missing.
     try:
         import asyncio
 
         import nltk
 
         logger.info(f"[Worker {worker_id}] Checking NLTK data availability...")
-        await asyncio.to_thread(nltk.download, "punkt_tab", quiet=True)
+        try:
+            nltk.data.find("tokenizers/punkt_tab")
+        except LookupError:
+            await asyncio.to_thread(nltk.download, "punkt_tab", quiet=True)
         logger.info(f"[Worker {worker_id}] NLTK data ready")
     except Exception as e:
         logger.warning(f"[Worker {worker_id}] Failed to download NLTK data: {e}")
